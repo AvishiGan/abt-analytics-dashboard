@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+    <title>ABT Corp Analytics Dashboard</title>
+    <!-- Load Chart.js from CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Load our CSS -->
+    <link rel="stylesheet"
+          href="styles.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>ABT Corporation Analytics Dashboard</h1>
+            <p>Real-time business insights from sales data</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Country Revenue Table -->
+            <section class="card full-width">
+                <h2>Country-Level Revenue Analysis</h2>
+                <div class="table-container">
+                    <table id="revenueTable">
+                        <thead>
+                            <tr>
+                                <th>Country</th>
+                                <th>Product</th>
+                                <th>Total Revenue</th>
+                                <th>Transactions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Data will be populated by JavaScript -->
+                            <tr>
+                                <td colspan="4"
+                                    class="loading">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Top Products Chart -->
+            <section class="card">
+                <h2>Top 20 Products</h2>
+                <div class="chart-container">
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Monthly Sales Chart -->
+            <section class="card">
+                <h2>Monthly Sales Volume</h2>
+                <div class="chart-container">
+                    <canvas id="monthlySalesChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Top Regions Chart -->
+            <section class="card">
+                <h2>Top 30 Regions by Revenue</h2>
+                <div class="chart-container">
+                    <canvas id="topRegionsChart"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>Data loaded: <span id="dataTime">-</span></p>
+        </footer>
+    </div>
+
+    <!-- Load our JavaScript -->
+    <script src="app.js"></script>
+</body>
+
+</html>
