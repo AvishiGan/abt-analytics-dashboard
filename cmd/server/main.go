@@ -16,10 +16,9 @@ func main() {
 	saleService := &services.SaleService{}
 
 	// 2. Get the absolute path to the data file
-	// This is a more robust way to find the file relative to the project root.
 	_, currentFile, _, _ := runtime.Caller(0)
 	projectRoot := filepath.Dir(filepath.Dir(currentFile))
-	dataFilePath := filepath.Join(projectRoot, "data", "sales.csv") // Assuming CSV is in a /data dir
+	dataFilePath := filepath.Join(projectRoot, "data", "sales.csv")
 
 	// 3. Load the data from CSV into memory
 	log.Println("Loading sales data...")
@@ -51,13 +50,27 @@ func main() {
 		api.GET("/regions/top", analyticsController.GetTopRegions)
 	}
 
-	// 8. (Optional) Basic health check
+	// 8. Get the absolute path to the frontend directory
+	frontendPath := filepath.Join(projectRoot, "frontend")
+
+	// Serve static files (CSS, JS, images)
+	router.Static("/static", frontendPath)
+
+	// Serve the main HTML file for all other routes (SPA support)
+	router.NoRoute(func(c *gin.Context) {
+		c.File(filepath.Join(frontendPath, "index.html"))
+	})
+
+	// 9. Basic health check
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok", "records_loaded": len(saleService.Sales)})
 	})
 
-	// 9. Start the server
-	log.Println("ABT Analytics Dashboard API server starting on :8080")
+	// 10. Start the server
+	log.Println("ABT Analytics Dashboard server starting on :8080")
+	log.Printf("Frontend path: %s", frontendPath)
+	log.Println("Access the dashboard at: http://localhost:8080")
+
 	if err := router.Run(":8080"); err != nil {
 		log.Fatalf("Failed to start server: %v", err)
 	}
