@@ -15,12 +15,18 @@ func main() {
 	// 1. Initialize the SaleService - our in-memory "database"
 	saleService := &services.SaleService{}
 
-	// 2. Get the absolute path to the data file
+	// 2. Get the absolute path to the project root
+	// This gets the directory where main.go is located (cmd/server)
 	_, currentFile, _, _ := runtime.Caller(0)
-	projectRoot := filepath.Dir(filepath.Dir(currentFile))
-	dataFilePath := filepath.Join(projectRoot, "data", "sales.csv")
+	currentDir := filepath.Dir(currentFile)
+	// Go up two levels: from cmd/server to project root
+	projectRoot := filepath.Dir(filepath.Dir(currentDir))
 
-	// 3. Load the data from CSV into memory
+	// 3. Get the path to the data file
+	dataFilePath := filepath.Join(projectRoot, "data", "sample_sales.csv")
+	log.Printf("Looking for data file at: %s", dataFilePath)
+
+	// 4. Load the data from CSV into memory
 	log.Println("Loading sales data...")
 	err := saleService.LoadSalesData(dataFilePath)
 	if err != nil {
@@ -28,20 +34,20 @@ func main() {
 	}
 	log.Println("Data loaded successfully!")
 
-	// 4. Initialize the Gin router
+	// 5. Initialize the Gin router
 	router := gin.Default()
 
-	// 5. Add CORS middleware to allow requests from our frontend
+	// 6. Add CORS middleware to allow requests from our frontend
 	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		c.Next()
 	})
 
-	// 6. Initialize controllers and inject the service
+	// 7. Initialize controllers and inject the service
 	analyticsController := controllers.NewAnalyticsController(saleService)
 
-	// 7. Define API routes
+	// 8. Define API routes
 	api := router.Group("/api")
 	{
 		api.GET("/revenue/country", analyticsController.GetCountryRevenue)
@@ -50,8 +56,9 @@ func main() {
 		api.GET("/regions/top", analyticsController.GetTopRegions)
 	}
 
-	// 8. Get the absolute path to the frontend directory
+	// 9. Get the absolute path to the frontend directory
 	frontendPath := filepath.Join(projectRoot, "frontend")
+	log.Printf("Serving frontend from: %s", frontendPath)
 
 	// Serve static files (CSS, JS, images)
 	router.Static("/static", frontendPath)
@@ -61,14 +68,13 @@ func main() {
 		c.File(filepath.Join(frontendPath, "index.html"))
 	})
 
-	// 9. Basic health check
+	// 10. Basic health check
 	router.GET("/health", func(c *gin.Context) {
 		c.JSON(200, gin.H{"status": "ok", "records_loaded": len(saleService.Sales)})
 	})
 
-	// 10. Start the server
+	// 11. Start the server
 	log.Println("ABT Analytics Dashboard server starting on :8080")
-	log.Printf("Frontend path: %s", frontendPath)
 	log.Println("Access the dashboard at: http://localhost:8080")
 
 	if err := router.Run(":8080"); err != nil {

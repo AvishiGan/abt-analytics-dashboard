@@ -16,13 +16,33 @@ const charts = {};
 // Utility function for API calls
 async function fetchData(endpoint) {
   try {
-    const response = await fetch(`${API_BASE}${endpoint}`);
+    console.log(`Fetching data from: ${API_BASE}${endpoint}`);
+    const response = await fetch(`${API_BASE}${endpoint}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      mode: 'cors'
+    });
+    
+    console.log(`Response status: ${response.status}`);
+    console.log(`Response headers:`, response.headers);
+    
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
-    return await response.json();
+    
+    const data = await response.json();
+    console.log(`Data received for ${endpoint}:`, data);
+    return data;
   } catch (error) {
     console.error(`Error fetching ${endpoint}:`, error);
+    console.error(`Full error details:`, {
+      message: error.message,
+      stack: error.stack,
+      endpoint: endpoint
+    });
     throw error;
   }
 }
@@ -240,10 +260,33 @@ function updateDataTimestamp() {
   elements.dataTime.textContent = new Date().toLocaleString();
 }
 
+// Show loading state
+function showLoading() {
+  elements.revenueTable.querySelector("tbody").innerHTML = '<tr><td colspan="4" class="loading">Loading data...</td></tr>';
+  elements.dataTime.textContent = "Loading...";
+}
+
+// Hide loading state
+function hideLoading() {
+  elements.dataTime.textContent = new Date().toLocaleString();
+}
+
 // Main initialization function
 async function initDashboard() {
   try {
     console.log("Initializing dashboard...");
+    showLoading();
+    
+    // Test backend connectivity first
+    console.log("Testing backend connectivity...");
+    try {
+      const healthResponse = await fetch("http://localhost:8080/health");
+      const healthData = await healthResponse.json();
+      console.log("Backend health check:", healthData);
+    } catch (healthError) {
+      console.error("Backend health check failed:", healthError);
+      throw new Error("Cannot connect to backend server. Please ensure it's running on port 8080.");
+    }
 
     // Fetch all data in parallel for better performance
     const [revenueData, topProductsData, monthlySalesData, topRegionsData] =
@@ -267,9 +310,12 @@ async function initDashboard() {
     renderMonthlySalesChart(monthlySalesData);
     renderTopRegionsChart(topRegionsData);
 
-    updateDataTimestamp();
+    hideLoading();
   } catch (error) {
     console.error("Failed to initialize dashboard:", error);
+    elements.revenueTable.querySelector("tbody").innerHTML = 
+      `<tr><td colspan="4" class="loading">Error: ${error.message}</td></tr>`;
+    elements.dataTime.textContent = "Error occurred";
     alert(
       "Failed to load dashboard data. Please make sure the backend server is running."
     );
