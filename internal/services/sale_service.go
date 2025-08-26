@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"os"
 	"sort"
-	"time" // Added for date range calculation
+	"time"
 
-	"abt-analytics-dashboard/internal/models" // Import our models
+	"abt-analytics-dashboard/internal/models"
 
-	"github.com/gocarina/gocsv" // CSV library
+	"github.com/gocarina/gocsv"
 )
 
 // SaleService holds our in-memory data and provides methods to query it.
@@ -99,7 +99,7 @@ type ProductSummary struct {
 	ProductName      string  `json:"product_name"`
 	TransactionCount int     `json:"transaction_count"`
 	TotalRevenue     float64 `json:"total_revenue"`
-	StockQuantity    int     `json:"stock_quantity"` // Note: This takes the last seen stock value. Logic might need refinement.
+	StockQuantity    int     `json:"stock_quantity"`
 }
 
 // GetTopProducts gets the top 20 products by number of transactions (purchase frequency).
@@ -115,16 +115,13 @@ func (s *SaleService) GetTopProducts() ([]ProductSummary, error) {
 		summary, exists := productMap[sale.ProductName]
 		if !exists {
 			summary = &ProductSummary{
-				ProductName: sale.ProductName,
-				// Initialize stock with the first seen value.
-				// This is a simplification. A real dataset might require deduplication.
+				ProductName:   sale.ProductName,
 				StockQuantity: sale.StockQuantity,
 			}
 			productMap[sale.ProductName] = summary
 		}
 		summary.TransactionCount += 1
 		summary.TotalRevenue += sale.TotalRevenue
-		// Overwrite stock with the latest value. This is naive.
 		summary.StockQuantity = sale.StockQuantity
 	}
 
@@ -148,9 +145,8 @@ func (s *SaleService) GetTopProducts() ([]ProductSummary, error) {
 
 // MonthlySalesSummary DTO for the monthly sales endpoint.
 type MonthlySalesSummary struct {
-	YearMonth   string  `json:"year_month"`   // Format "2006-01"
-	SalesVolume float64 `json:"sales_volume"` // Total Revenue for that month
-	// Could also add TransactionCount int
+	YearMonth   string  `json:"year_month"`
+	SalesVolume float64 `json:"sales_volume"`
 }
 
 // GetMonthlySales calculates the total sales volume (revenue) per month.
@@ -159,7 +155,7 @@ func (s *SaleService) GetMonthlySales() ([]MonthlySalesSummary, error) {
 		return []MonthlySalesSummary{}, nil
 	}
 
-	monthlyMap := make(map[string]float64) // Map "2006-01" to total revenue
+	monthlyMap := make(map[string]float64)
 
 	for _, sale := range s.Sales {
 		// Format the sale date as "Year-Month"
@@ -184,7 +180,7 @@ func (s *SaleService) GetMonthlySales() ([]MonthlySalesSummary, error) {
 type RegionSummary struct {
 	Region       string  `json:"region"`
 	TotalRevenue float64 `json:"total_revenue"`
-	ItemsSold    int     `json:"items_sold"` // Total quantity of items sold
+	ItemsSold    int     `json:"items_sold"`
 }
 
 // GetTopRegions gets the top 30 regions by total revenue.
@@ -232,14 +228,14 @@ func (s *SaleService) GetDataSummary() (*DataSummary, error) {
 	totalRevenue := 0.0
 	countrySet := make(map[string]bool)
 	regionSet := make(map[string]bool)
-	
+
 	var earliestDate, latestDate *time.Time
 
 	for _, sale := range s.Sales {
 		totalRevenue += sale.TotalRevenue
 		countrySet[sale.Country] = true
 		regionSet[sale.Region] = true
-		
+
 		if earliestDate == nil || sale.SaleDate.Before(*earliestDate) {
 			earliestDate = &sale.SaleDate
 		}
