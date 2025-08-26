@@ -33,9 +33,23 @@ async function fetchData(endpoint) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
     
-    const data = await response.json();
-    console.log(`Data received for ${endpoint}:`, data);
-    return data;
+    const response_data = await response.json();
+    console.log(`Data received for ${endpoint}:`, response_data);
+    console.log(`Response structure:`, Object.keys(response_data));
+    console.log(`Response.data:`, response_data.data);
+    console.log(`Response.Data:`, response_data.Data);
+    
+    // Extract data from API response wrapper
+    if (response_data && response_data.data) {
+      console.log(`Using response_data.data:`, Array.isArray(response_data.data));
+      return response_data.data;
+    } else if (response_data && response_data.Data) {
+      console.log(`Using response_data.Data:`, Array.isArray(response_data.Data));
+      return response_data.Data;
+    } else {
+      console.warn(`No data field in response for ${endpoint}:`, response_data);
+      return response_data; // fallback to raw response
+    }
   } catch (error) {
     console.error(`Error fetching ${endpoint}:`, error);
     console.error(`Full error details:`, {
