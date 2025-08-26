@@ -41,6 +41,7 @@ func main() {
 	router.Use(func(c *gin.Context) {
 		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		c.Writer.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		c.Next()
 	})
 
@@ -54,6 +55,7 @@ func main() {
 		api.GET("/products/top", analyticsController.GetTopProducts)
 		api.GET("/sales/monthly", analyticsController.GetMonthlySales)
 		api.GET("/regions/top", analyticsController.GetTopRegions)
+		api.GET("/dashboard", analyticsController.GetDashboardData) // New consolidated endpoint
 	}
 
 	// 9. Get the absolute path to the frontend directory
@@ -68,14 +70,13 @@ func main() {
 		c.File(filepath.Join(frontendPath, "index.html"))
 	})
 
-	// 10. Basic health check
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok", "records_loaded": len(saleService.Sales)})
-	})
+	// 10. Enhanced health check using the controller
+	router.GET("/health", analyticsController.HealthCheck)
 
 	// 11. Start the server
 	log.Println("ABT Analytics Dashboard server starting on :8080")
 	log.Println("Access the dashboard at: http://localhost:8080")
+	log.Println("API documentation available at: http://localhost:8080/health")
 
 	if err := router.Run(":8080"); err != nil {
 		log.Fatalf("Failed to start server: %v", err)

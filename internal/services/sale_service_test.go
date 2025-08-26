@@ -61,7 +61,10 @@ func TestSaleService_GetCountryRevenue(t *testing.T) {
 		Sales: createTestSales(),
 	}
 
-	result := service.GetCountryRevenue()
+	result, err := service.GetCountryRevenue()
+	if err != nil {
+		t.Fatalf("GetCountryRevenue failed: %v", err)
+	}
 
 	// Verify we get the expected number of results
 	expectedCount := 3 // USA, UK, Germany, Canada - but some products may be grouped
@@ -99,7 +102,10 @@ func TestSaleService_GetTopProducts(t *testing.T) {
 		Sales: createTestSales(),
 	}
 
-	result := service.GetTopProducts()
+	result, err := service.GetTopProducts()
+	if err != nil {
+		t.Fatalf("GetTopProducts failed: %v", err)
+	}
 
 	// Verify we get results
 	if len(result) == 0 {
@@ -148,7 +154,10 @@ func TestSaleService_GetMonthlySales(t *testing.T) {
 		Sales: createTestSales(),
 	}
 
-	result := service.GetMonthlySales()
+	result, err := service.GetMonthlySales()
+	if err != nil {
+		t.Fatalf("GetMonthlySales failed: %v", err)
+	}
 
 	// Verify we get results
 	if len(result) == 0 {
@@ -196,7 +205,10 @@ func TestSaleService_GetTopRegions(t *testing.T) {
 		Sales: createTestSales(),
 	}
 
-	result := service.GetTopRegions()
+	result, err := service.GetTopRegions()
+	if err != nil {
+		t.Fatalf("GetTopRegions failed: %v", err)
+	}
 
 	// Verify we get results
 	if len(result) == 0 {
@@ -254,22 +266,22 @@ func TestSaleService_EmptyData(t *testing.T) {
 	}
 
 	// All methods should handle empty data gracefully
-	countryRevenue := service.GetCountryRevenue()
+	countryRevenue, _ := service.GetCountryRevenue()
 	if len(countryRevenue) != 0 {
 		t.Error("Expected empty results for country revenue with no data")
 	}
 
-	topProducts := service.GetTopProducts()
+	topProducts, _ := service.GetTopProducts()
 	if len(topProducts) != 0 {
 		t.Error("Expected empty results for top products with no data")
 	}
 
-	monthlySales := service.GetMonthlySales()
+	monthlySales, _ := service.GetMonthlySales()
 	if len(monthlySales) != 0 {
 		t.Error("Expected empty results for monthly sales with no data")
 	}
 
-	topRegions := service.GetTopRegions()
+	topRegions, _ := service.GetTopRegions()
 	if len(topRegions) != 0 {
 		t.Error("Expected empty results for top regions with no data")
 	}

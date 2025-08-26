@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"sort"
+	"time" // Added for date range calculation
 
 	"abt-analytics-dashboard/internal/models" // Import our models
 
@@ -29,6 +30,11 @@ func (s *SaleService) LoadSalesData(filePath string) error {
 		return fmt.Errorf("failed to parse CSV data: %w", err)
 	}
 
+	// Validate loaded data
+	if len(s.Sales) == 0 {
+		return fmt.Errorf("no sales records loaded from CSV file")
+	}
+
 	fmt.Printf("Successfully loaded %d sales records.\n", len(s.Sales))
 	return nil
 }
@@ -42,7 +48,11 @@ type CountryRevenueSummary struct {
 }
 
 // GetCountryRevenue calculates the total revenue and transaction count per product per country.
-func (s *SaleService) GetCountryRevenue() []CountryRevenueSummary {
+func (s *SaleService) GetCountryRevenue() ([]CountryRevenueSummary, error) {
+	if len(s.Sales) == 0 {
+		return []CountryRevenueSummary{}, nil
+	}
+
 	// Use a nested map for efficient aggregation: map[country]map[product]*Summary
 	summaryMap := make(map[string]map[string]*CountryRevenueSummary)
 
@@ -81,7 +91,7 @@ func (s *SaleService) GetCountryRevenue() []CountryRevenueSummary {
 		return result[i].TotalRevenue > result[j].TotalRevenue
 	})
 
-	return result
+	return result, nil
 }
 
 // ProductSummary DTO for the top products endpoint.
@@ -93,7 +103,11 @@ type ProductSummary struct {
 }
 
 // GetTopProducts gets the top 20 products by number of transactions (purchase frequency).
-func (s *SaleService) GetTopProducts() []ProductSummary {
+func (s *SaleService) GetTopProducts() ([]ProductSummary, error) {
+	if len(s.Sales) == 0 {
+		return []ProductSummary{}, nil
+	}
+
 	// Map to aggregate data by product name
 	productMap := make(map[string]*ProductSummary)
 
@@ -127,9 +141,9 @@ func (s *SaleService) GetTopProducts() []ProductSummary {
 
 	// Return the top 20
 	if len(result) > 20 {
-		return result[:20]
+		return result[:20], nil
 	}
-	return result
+	return result, nil
 }
 
 // MonthlySalesSummary DTO for the monthly sales endpoint.
@@ -140,7 +154,11 @@ type MonthlySalesSummary struct {
 }
 
 // GetMonthlySales calculates the total sales volume (revenue) per month.
-func (s *SaleService) GetMonthlySales() []MonthlySalesSummary {
+func (s *SaleService) GetMonthlySales() ([]MonthlySalesSummary, error) {
+	if len(s.Sales) == 0 {
+		return []MonthlySalesSummary{}, nil
+	}
+
 	monthlyMap := make(map[string]float64) // Map "2006-01" to total revenue
 
 	for _, sale := range s.Sales {
@@ -159,7 +177,7 @@ func (s *SaleService) GetMonthlySales() []MonthlySalesSummary {
 		return result[i].YearMonth < result[j].YearMonth
 	})
 
-	return result
+	return result, nil
 }
 
 // RegionSummary DTO for the top regions endpoint.
@@ -170,7 +188,11 @@ type RegionSummary struct {
 }
 
 // GetTopRegions gets the top 30 regions by total revenue.
-func (s *SaleService) GetTopRegions() []RegionSummary {
+func (s *SaleService) GetTopRegions() ([]RegionSummary, error) {
+	if len(s.Sales) == 0 {
+		return []RegionSummary{}, nil
+	}
+
 	regionMap := make(map[string]*RegionSummary)
 
 	for _, sale := range s.Sales {
@@ -195,7 +217,60 @@ func (s *SaleService) GetTopRegions() []RegionSummary {
 
 	// Return the top 30
 	if len(result) > 30 {
-		return result[:30]
+		return result[:30], nil
 	}
-	return result
+	return result, nil
+}
+
+// GetDataSummary returns a summary of the loaded data
+func (s *SaleService) GetDataSummary() (*DataSummary, error) {
+	if len(s.Sales) == 0 {
+		return nil, fmt.Errorf("no data loaded")
+	}
+
+	// Calculate summary statistics
+	totalRevenue := 0.0
+	countrySet := make(map[string]bool)
+	regionSet := make(map[string]bool)
+	
+	var earliestDate, latestDate *time.Time
+
+	for _, sale := range s.Sales {
+		totalRevenue += sale.TotalRevenue
+		countrySet[sale.Country] = true
+		regionSet[sale.Region] = true
+		
+		if earliestDate == nil || sale.SaleDate.Before(*earliestDate) {
+			earliestDate = &sale.SaleDate
+		}
+		if latestDate == nil || sale.SaleDate.After(*latestDate) {
+			latestDate = &sale.SaleDate
+		}
+	}
+
+	summary := &DataSummary{
+		TransactionCount: len(s.Sales),
+		TotalRevenue:     totalRevenue,
+		CountryCount:     len(countrySet),
+		RegionCount:      len(regionSet),
+	}
+
+	if earliestDate != nil && latestDate != nil {
+		summary.DateRange.Start = earliestDate.Format("2006-01-02")
+		summary.DateRange.End = latestDate.Format("2006-01-02")
+	}
+
+	return summary, nil
+}
+
+// DataSummary represents a summary of loaded data
+type DataSummary struct {
+	TransactionCount int     `json:"transaction_count"`
+	TotalRevenue     float64 `json:"total_revenue"`
+	CountryCount     int     `json:"country_count"`
+	RegionCount      int     `json:"region_count"`
+	DateRange        struct {
+		Start string `json:"start"`
+		End   string `json:"end"`
+	} `json:"date_range"`
 }
