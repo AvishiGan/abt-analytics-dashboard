@@ -2,6 +2,10 @@
 
 A high-performance analytics dashboard built with Go backend and JavaScript frontend to analyze business metrics from sales data.
 
+<p align="center">
+  <img width="720" height="1632" alt="ABT-Dashboard" src="https://github.com/user-attachments/assets/a8b91cf5-30a8-4ec6-a367-d88837dcb437" />
+</p>
+
 ## Features
 
 - **Country-Level Revenue Table**: Revenue by country and product, sorted by total revenue
